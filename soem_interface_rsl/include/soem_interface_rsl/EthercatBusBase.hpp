@@ -37,6 +37,7 @@
 
 #include <soem_interface_rsl/common/soem_rsl_export.h>
 #include <soem_interface_rsl/common/EthercatTypes.hpp>
+#include <soem_interface_rsl/common/SlaveDiagnosis.hpp>
 #include <soem_interface_rsl/common/ExtendedRegisters.hpp>
 #include <soem_interface_rsl/common/Macros.hpp>
 #include <soem_interface_rsl/common/ObjectDictionaryUtilities.hpp>
@@ -208,6 +209,12 @@ class SOEM_RSL_EXPORT EthercatBusBase : private EthercatBusBaseTemplateAdapter {
    */
 
   soem_interface_rsl::ETHERCAT_SM_STATE getEthercatState(const uint16_t slave = 0);
+
+  /*!
+   * Reads what a slave's EtherCAT chip says about it, also if its microcontroller doesn't run. Two datagrams per call.
+   * @param slave Address of the slave, from 1.
+   */
+  SlaveDiagnosis getSlaveDiagnosis(const uint16_t slave);
 
   /*!
    * Checks if all slaves are in EC_STATE_OPERATIONAL, therefore reads EC state from all slaves!

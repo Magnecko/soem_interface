@@ -375,6 +375,27 @@ struct EthercatBusBaseTemplateAdapter::EthercatSlaveBaseImpl {
     return ETHERCAT_SM_STATE::NONE;
   }
 
+  SlaveDiagnosis getSlaveDiagnosis(const uint16_t slave) {
+    SlaveDiagnosis diagnosis;
+    std::lock_guard<std::mutex> guard(contextMutex_);
+    if (!initlialized_ || slave == 0 || static_cast<int>(slave) > *ecatContext_.slavecount) {
+      return diagnosis;
+    }
+    const uint16_t address = ecatContext_.slavelist[slave].configadr;
+    uint16 dlStatus = 0;
+    ec_alstatust alStatus{};
+    if (ecx_FPRD(ecatContext_.port, address, ECT_REG_DLSTAT, sizeof(dlStatus), &dlStatus, EC_TIMEOUTRET) != 1 ||
+        ecx_FPRD(ecatContext_.port, address, ECT_REG_ALSTAT, sizeof(alStatus), &alStatus, EC_TIMEOUTRET) != 1) {
+      return diagnosis;
+    }
+    diagnosis.isRead = true;
+    diagnosis.alStatus = etohs(alStatus.alstatus);
+    diagnosis.alStatusCode = etohs(alStatus.alstatuscode);
+    diagnosis.alStatusText = ec_ALstatuscode2string(diagnosis.alStatusCode);
+    diagnosis.pdiWatchdogRunning = (etohs(dlStatus) & 0x0002) != 0;
+    return diagnosis;
+  }
+
   bool busIsOk() const { return workingCounterTooLowCounter_ < maxWorkingCounterTooLow_; }
 
   bool doBusMonitoring(bool logErrorCounterForDiagnosis) {
@@ -1098,6 +1119,10 @@ bool EthercatBusBase::writeBusTopologyToFile(const std::string& filePath) {
 
 soem_interface_rsl::ETHERCAT_SM_STATE EthercatBusBase::getEthercatState(const uint16_t slave) {
   return pImpl_->getEthercatState(slave);
+}
+
+SlaveDiagnosis EthercatBusBase::getSlaveDiagnosis(const uint16_t slave) {
+  return pImpl_->getSlaveDiagnosis(slave);
 }
 
 bool EthercatBusBase::doBusMonitoring(bool logErrorCounterForDiagnosis) {
